@@ -1,87 +1,196 @@
-<p align="center">
-  <img src="/demo.png" alt="Actualbudget" />
-</p>
+# Actual — sidebar redesign
 
-## Getting Started
+> **This branch is a competition entry.** It rebuilds Actual's sidebar for the
+> [sidenav design competition](https://actualbudget.org/blog/design-competition-sidenav/).
+> For the project's normal README, see
+> [`master`](https://github.com/actualbudget/actual/blob/master/README.md) —
+> everything below describes this branch.
 
-Actual is a local-first personal finance tool. It is 100% free and open-source, written in NodeJS, it has a synchronization element so that all your changes can move between devices without any heavy lifting.
+The sidebar is rebuilt around three snap widths (Rail / Compact / Full), a data-driven Transactions widget, collapsible account groups, per-account connection and reconciliation status, and a single consolidated Settings destination. Every count, balance, status mark, and deep link reads live app state — there is no mocked data anywhere in it.
 
-If you are interested in contributing, or want to know how development works, see our [contributing](https://actualbudget.org/docs/contributing/) document we would love to have you.
+This document covers three things:
 
-Want to say thanks? Click the ⭐ at the top of the page.
+1. [**The criticisms this set out to fix**](#1-the-criticisms-this-set-out-to-fix) — the specific complaints the redesign started from, and what each one turned into.
+2. [**How this meets the competition's requirements**](#2-how-this-meets-the-competitions-requirements) — destination-by-destination coverage, plus deliberate deviations.
+3. [**What this opens up next**](#3-what-this-opens-up-next) — where the new mechanisms lead.
 
-## Key Links
+---
 
-- Actual [discord](https://discord.gg/pRYNYr4W5A) community.
-- Actual [Community Documentation](https://actualbudget.org/docs)
-- [Frequently asked questions](https://actualbudget.org/docs/faq)
+## The three widths, in all three themes
 
-## Installation
+Collapsed to expanded, left to right; light, dark and midnight top to bottom. Click any image for full size.
 
-There are four ways to deploy Actual:
+|              | Rail — 68px                                                                           | Compact — 216px                                                                          | Full — 312px                                                                          |
+| ------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Light**    | <img src="competition-submission/screenshots/sidebar-rail-light.png" height="430">    | <img src="competition-submission/screenshots/sidebar-compact-light.png" height="430">    | <img src="competition-submission/screenshots/sidebar-full-light.png" height="430">    |
+| **Dark**     | <img src="competition-submission/screenshots/sidebar-rail-dark.png" height="430">     | <img src="competition-submission/screenshots/sidebar-compact-dark.png" height="430">     | <img src="competition-submission/screenshots/sidebar-full-dark.png" height="430">     |
+| **Midnight** | <img src="competition-submission/screenshots/sidebar-rail-midnight.png" height="430"> | <img src="competition-submission/screenshots/sidebar-compact-midnight.png" height="430"> | <img src="competition-submission/screenshots/sidebar-full-midnight.png" height="430"> |
 
-1. One-click deployment [via PikaPods](https://www.pikapods.com/pods?run=actual) (~1.40 $/month) - recommended for non-technical users
-1. Managed hosting [via Fly.io](https://actualbudget.org/docs/install/fly) (~1.50 $/month)
-1. Self-hosted by using [a Docker image](https://actualbudget.org/docs/install/docker)
-1. Local-only apps - [downloadable Windows, Mac and Linux apps](https://actualbudget.org/download/) you can run on your device
+Each width is a different layout, not the same layout squeezed:
 
-Learn more in the [installation instructions docs](https://actualbudget.org/docs/install/).
+- **Rail** — icons only. The summary metric abbreviates to `43.1K`, nav becomes three icons, and the account list is replaced by pinned accounts plus one icon per group, each carrying that group's worst status as a corner dot.
+- **Compact** — full nav and the whole account list, but inline balances move into the hover tooltip (they don't fit at 216px) and the Transactions widget collapses to a single row.
+- **Full** — everything, with the summary widget at full visual weight and the stat tiles expanded.
 
-## Ready to Start Budgeting?
+### In the app
 
-Read about [Envelope budgeting](https://actualbudget.org/docs/getting-started/envelope-budgeting) to know more about the idea behind Actual Budget.
+**Full width, light theme:**
+![Full width, light theme](competition-submission/screenshots/app-full-light.png)
 
-### Are you new to budgeting or want to start fresh?
+**Full width, dark theme:**
+![Full width, dark theme](competition-submission/screenshots/app-full-dark.png)
 
-Check out the community's [Starting Fresh](https://actualbudget.org/docs/getting-started/starting-fresh) guide so you can quickly get up and running!
+**Full width, midnight theme:**
+![Full width, midnight theme](competition-submission/screenshots/app-full-midnight.png)
 
-### Are you migrating from other budgeting apps?
+**Rail width** — the main content area reclaims the space:
+![Rail width, dark theme](competition-submission/screenshots/app-rail-dark.png)
 
-Check out the community's [Migration](https://actualbudget.org/docs/migration/) guide to start jumping on the Actual Budget train!
+**Consolidated Settings**, with Payees / Rules / Bank Sync / Tags as tabs:
+![Settings tabs, light theme](competition-submission/screenshots/app-settings-light.png)
 
-## Documentation
+**Closed accounts** get their own collapsed section, shown here after closing an account — the demo budget ships with none:
 
-We have a wide range of documentation on how to use Actual, this is all available in our [Community Documentation](https://actualbudget.org/docs), this includes topics on Budgeting, Account Management, Tips & Tricks and some documentation for developers.
+<img src="competition-submission/screenshots/sidebar-closed-accounts-dark.png" height="500">
 
-## Contributing
+---
 
-Actual is a community driven product. Learn more about [contributing to Actual](https://actualbudget.org/docs/contributing/).
+## 1. The criticisms this set out to fix
 
-### Code structure
+The redesign started from a concrete list of complaints about the existing sidebar, not from a blank canvas. Each one below is a problem that was named up front, followed by what the redesign does about it.
 
-The Actual app is split up into a few packages:
+### Width was all-or-nothing
 
-- loot-core - The core application that runs on any platform
-- desktop-client - The desktop UI
-- desktop-electron - The desktop app
+**The criticism:** the sidebar could only be fully expanded or fully collapsed. There was no way to trade horizontal space for detail — you either gave up the whole sidebar or kept all of it.
 
-More information on the project structure is available in our [community documentation](https://actualbudget.org/docs/contributing/project-details).
+**What changed:** three snap widths, each a designed layout in its own right (see the grid above).
 
-### Feature Requests
+Drag-to-resize still works, but releases snap to the nearest of the three, so the sidebar can never land in a half-broken in-between state. A footer button cycles the widths, and on desktop/Electron `Cmd+\` does the same from the keyboard.
 
-Current feature requests can be seen [here](https://github.com/actualbudget/actual/issues?q=is%3Aissue+label%3A%22needs+votes%22+sort%3Areactions-%2B1-desc).
-Vote for your favorite requests by reacting :+1: to the top comment of the request.
+Snapping rather than free resizing is a deliberate call: three designed states are maintainable and testable, whereas an arbitrary pixel width means every component has to degrade gracefully at every possible size.
 
-To add new feature requests, open a new Issue of the "Feature Request" type.
+### Account groups couldn't be collapsed
 
-### Translation
+**The criticism:** on-budget and off-budget were fixed headers. With a long account list, there was no way to fold away the half you weren't looking at.
 
-Make Actual Budget accessible to more people by helping with the [Internationalization](https://actualbudget.org/docs/contributing/i18n/) of Actual. We are using a crowd sourcing tool to manage the translations, see our [Weblate Project](https://hosted.weblate.org/projects/actualbudget/). Weblate proudly supports open-source software projects through their [Libre plan](https://weblate.org/en/hosting/#libre).
+**What changed:** both groups collapse, and the group's balance total stays visible in the collapsed header — so folding a group hides the detail without hiding the number that made you look. Closed accounts get their own section below, collapsed by default.
 
-<a href="https://hosted.weblate.org/engage/actualbudget/">
-<img src="https://hosted.weblate.org/widget/actualbudget/actual/287x66-grey.png" alt="Translation status" />
-</a>
+While fixing this, account rows were also brought into a consistent alignment: every grouped row (including closed accounts) indents to line up under its group header's collapse chevron, and every balance right-aligns to a shared edge, so the numbers form a scannable column instead of a ragged one.
 
-## Repo Activity
+### "Where do I go to see transactions?" was ambiguous
 
-![Alt](https://repobeats.axiom.co/api/embed/e20537dd8b74956f86736726ccfbc6f0565bec22.svg 'Repobeats analytics image')
+**The criticism:** `All accounts`, `On budget`, and `Off budget` sat next to each other as three near-identical links. Nothing told you which one to click to just _look at transactions_, and the answer depended on what you were trying to see.
 
-## Sponsors
+**What changed:** Transactions became a widget instead of a link. It carries stat tiles — pending, last 30 days, scheduled, payees, tags — each showing a live count and each deep-linking into the register already filtered to that view (or into Schedules). The question stops being "which of these three links?" and becomes "which of these numbers is interesting?", which is the question you actually had.
 
-Thanks to our wonderful sponsors who make Actual Budget possible!
+### `More` was a catch-all menu
 
-<a href="https://www.netlify.com"><img src="https://www.netlify.com/v3/img/components/netlify-color-accent.svg" alt="Deploys by Netlify" /></a>
-<a href="https://depot.dev"><img src="https://depot.dev/badges/built-with-depot.svg" alt="Built with Depot" /></a>
-<a href="https://www.docker.com"><img src="https://www.docker.com/app/uploads/2023/05/symbol_blue-docker-logo.png" alt="Docker" height="48" /></a>
-<a href="https://github.com"><img src="https://avatars.githubusercontent.com/u/9919?s=200&v=4" alt="GitHub" height="48" /></a>
-<a href="https://www.anthropic.com"><img src="https://avatars.githubusercontent.com/u/76263028?s=200&v=4" alt="Anthropic" height="48" /></a>
+**The criticism:** `More` existed because things had to go somewhere, not because those things belonged together. A menu whose defining trait is "everything else" makes users hunt.
+
+**What changed:** `More` is gone. Nav is three tiles — **Budget**, **Reports**, **Settings** — and everything that lived under `More` moved to where it belongs. Schedules folded under Transactions, because it is a subsection of transactions rather than a peer destination. Payees, Rules, Bank Sync, and Tags moved into Settings tabs, with Payees and Tags also reachable directly from the Transactions widget.
+
+### Two different Settings buttons doing the same thing
+
+**The criticism:** the sidebar's `More → Settings` and the budget-name dropdown's `Settings` went to the same place. Two doors, one room.
+
+**What changed:** one Settings destination, reached from the nav tile. The duplicate entry in the budget-name menu is removed. Settings now genuinely consolidates Payees, Rules, Bank Sync, and Tags as tabs under `/settings/*` — and old bookmarked URLs (`/payees`, `/rules`, and friends) still resolve, so nothing anyone saved breaks.
+
+### The wishlist: a configurable top widget, and a reconciliation indicator
+
+Two things were asked for rather than complained about, and both are in.
+
+**Summary widget:** a cycleable metric at the top of the sidebar — click to switch between net worth, to-budget, and on-budget total. Which metrics it cycles through is configurable in Settings (visible in the Settings screenshot above). It renders at full visual weight in Full and Compact, and abbreviates at Rail.
+
+**Reconciliation status:** each account row carries two independent status marks, deliberately kept separate because they answer different questions:
+
+- **Left dot — connection state.** Green = connected and synced, amber = syncing, red = failed, hollow ring = manual account with no bank link.
+- **Right glyph — reconciliation state.** A check when reconciled, an amber warning when there's been activity since the last reconcile. This is backed by a real `last_reconciled` write on the existing reconcile-complete flow, not a stubbed value.
+
+Above the list, an `n/m synced` count and a "Synced ␣ago" line (which doubles as the resync button) give the at-a-glance answer for all accounts at once, with a wrench hotlink straight into Settings → Bank Sync.
+
+---
+
+## 2. How this meets the competition's requirements
+
+The brief is explicit that the sidenav must keep the full set of destinations reachable: _"budget, reports, schedules, payees, rules, settings, and bank sync, alongside the list of accounts (incl. closed)."_
+
+Every one of them still is. The redesign redistributes them rather than flattening them into one long list:
+
+| Destination             | Where it lives now                                                    |
+| ----------------------- | --------------------------------------------------------------------- |
+| Budget                  | Nav tile                                                              |
+| Reports                 | Nav tile                                                              |
+| Settings                | Nav tile                                                              |
+| Schedules               | Transactions widget's "scheduled" stat                                |
+| Payees                  | Transactions widget's "payees" stat, and a Settings tab               |
+| Rules                   | Settings tab                                                          |
+| Bank Sync               | Settings tab, plus a wrench hotlink next to the sync status line      |
+| Tags                    | Transactions widget's "tags" stat, and a Settings tab                 |
+| Accounts (incl. closed) | Full account list, with a dedicated collapsed Closed accounts section |
+
+Reachability is the floor, though, not the goal. The organising principle is that **a destination should be reached from the context that makes you want it**: you go to Payees because you were looking at transactions, and to Bank Sync because an account's connection dot is red. So most destinations have two routes — a contextual one where the need arises, and a canonical one in Settings for when you're going there on purpose.
+
+Against the rest of the brief:
+
+- **Every original criticism is answered point-for-point** — variable width instead of collapse-or-nothing, collapsible groups, an unambiguous transactions entry point, no catch-all `More`, one Settings.
+- **Both wishlist items are implemented** — the configurable top widget and the reconciliation indicator.
+- **It's real, not a mockup.** Every count, balance, status dot, and deep link reads live app state. It runs against the demo budget as-is, which is what every screenshot above shows.
+- **All three themes work**, driven entirely by existing theme tokens. Producing the grid above surfaced three light-theme contrast bugs, all now fixed: the summary widget's headline figure, the Transactions widget's stat counts, and the active Settings tab were each using `pageText` — near-black in the light theme — against backgrounds that stay navy in every theme. The worst sat at 1.3:1; they now use `sidebarItemText` at 8.8:1. A fourth was the selected nav tile, whose hover background overrode its selected background and left dark-on-dark text.
+- **Accessibility is built in.** All new interactive elements are real `<button>` / `Link` / `Menu` primitives with visible focus states, and flyouts are keyboard-navigable and Escape-dismissable.
+- **It's covered by tests.** Unit tests for the new sidebar logic and e2e coverage for the redesigned navigation, including the consolidated Settings routes.
+
+### Notes and deliberate deviations
+
+Worth stating plainly rather than leaving to be discovered:
+
+- The rail pin slot is **accounts-only** for now (not reports or saved filters) and is drag-reorderable among already-pinned accounts. Pinning happens via right-click or a rail-native picker; unpinning still requires right-click and isn't yet available directly from the rail icon.
+- Global keyboard shortcuts — including the new `Cmd+\` width cycle — only fire in the Electron build. That's a pre-existing app constraint (the `Platform.isBrowser` early-return in `GlobalKeys.ts`), not something this work introduces.
+- The **Bank Sync** Settings tab only renders once a sync server is configured (or in a test environment, which is how the screenshot above shows it). Without a server there is nothing for it to configure; the wrench hotlink beside the sync status line goes to the same place.
+- At **Compact** width an account's balance moves into its hover tooltip rather than staying inline — 216px isn't enough for a long account name and a right-aligned figure without one truncating the other.
+- VRT snapshots for the new sidebar test file are included, but the many _existing_ whole-page snapshots across the rest of the suite are now stale — the sidebar is global chrome, so redesigning it shows up in nearly every page-level screenshot. Bulk-regenerating those here would have buried the real changes in noise; that's better handled through this repo's `/update-vrt` workflow.
+
+---
+
+## 3. What this opens up next
+
+The redesign is deliberately a foundation rather than a finished surface. Two mechanisms it introduces — **the cycleable summary widget** and **the rail pin slot** — are more general than the way they're currently used, and the most interesting follow-on work is generalising them.
+
+### Pinning, as a general idea
+
+The summary widget currently cycles between net worth, to-budget, and on-budget total. But those are just summary lines, and there's nothing special about them: **any single-value report line could go in that slot.** Once that's true, the widget stops being "the net worth box" and becomes a pin target — and the natural next step is **pinning a report to the sidebar**, so the number you're watching this month is on screen everywhere in the app instead of behind a trip to the Reports page.
+
+The same reasoning extends past reports:
+
+- **Pin a tag.** Keep a running total for a tag you're actively watching — a renovation, a trip, a side project — visible while you work anywhere else.
+- **Pin a payee.** Watch spend at one merchant without building a filter every time you want to check.
+- **Pin a saved filter.** The rail pin slot already handles accounts; a saved filter is the same kind of object from the sidebar's point of view.
+
+That turns the top of the sidebar into a small user-composed dashboard: not a fixed widget the app chose, but the two or three numbers _this_ user cares about right now. It's a meaningful step up from a static summary, and the width-aware layout is already built to accommodate it — pinned items abbreviate at Rail and expand at Full.
+
+### Smaller follow-ups
+
+- A tooltip on the connection dot explaining what each state means — useful even before any account is bank-linked.
+- Unpinning an account directly from its rail icon, without switching to Compact/Full and right-clicking.
+- More metrics in the widget's cycle beyond net worth / to-budget / on-budget total (a natural stepping stone toward pinned reports above).
+- Mobile-specific tuning of the same patterns. This pass is scoped to the desktop sidebar; mobile's bottom nav was intentionally left alone.
+- A real end-to-end smoke test against an actual bank-linked account once a sync server is available, to exercise the connection-dot states beyond the demo budget's all-manual accounts.
+- A full VRT rebaseline across the suite via `/update-vrt`.
+
+---
+
+## Trying it yourself
+
+```bash
+yarn install
+yarn start
+```
+
+Then pick **Don't use a server** → **Try the demo** for a budget with realistic sample data. The width toggle is the button in the sidebar's bottom-right corner.
+
+To run the checks:
+
+```bash
+yarn typecheck
+yarn test
+yarn workspace @actual-app/web e2e sidebar.test.ts
+```
