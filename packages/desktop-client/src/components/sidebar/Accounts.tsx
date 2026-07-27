@@ -295,16 +295,17 @@ export function Accounts({ widthMode }: AccountsProps) {
 
         {showClosedAccounts &&
           closedAccounts.map(account => (
-            <Account
-              key={account.id}
-              name={account.name}
-              account={account}
-              to={getAccountPath(account)}
-              query={bindings.accountBalance(account.id)}
-              onDragChange={onDragChange}
-              onDrop={onReorder}
-              widthMode={widthMode}
-            />
+            <IndentedRow key={account.id}>
+              <Account
+                name={account.name}
+                account={account}
+                to={getAccountPath(account)}
+                query={bindings.accountBalance(account.id)}
+                onDragChange={onDragChange}
+                onDrop={onReorder}
+                widthMode={widthMode}
+              />
+            </IndentedRow>
           ))}
       </View>
     </View>
