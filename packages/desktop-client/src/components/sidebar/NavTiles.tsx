@@ -19,6 +19,10 @@ const activeTileStyle = {
   color: theme.pillTextSelected,
   backgroundColor: theme.pillBackgroundSelected,
   border: `1px solid ${theme.pillBorderSelected}`,
+  // Keep the selected pill's background on hover. Without this the base
+  // style's `:hover` background wins and pairs the selected pill's text
+  // colour — near-black in the light theme — with a dark navy background.
+  ':hover': { backgroundColor: theme.pillBackgroundSelected },
 };
 
 export function NavTiles({ widthMode }: { widthMode: WidthMode }) {

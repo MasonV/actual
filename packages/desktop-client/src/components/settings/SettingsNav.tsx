@@ -18,7 +18,10 @@ const tabStyle = {
 };
 
 const activeTabStyle = {
-  color: theme.pageText,
+  // The selected pill's background is a dark navy in every theme, so its
+  // label needs the light-on-dark token — `pageText` is near-black in the
+  // light theme and renders the active tab unreadable.
+  color: theme.sidebarItemText,
   backgroundColor: theme.sidebarItemBackgroundHover,
   fontWeight: 600,
 };

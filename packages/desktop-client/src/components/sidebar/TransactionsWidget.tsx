@@ -280,7 +280,17 @@ function TransactionsStat({
         borderRight: `1px solid ${theme.sidebarItemBackgroundHover}`,
       }}
     >
-      <span style={{ fontSize: 14, fontWeight: 500, ...valueStyle }}>
+      <span
+        style={{
+          fontSize: 14,
+          fontWeight: 500,
+          // Sidebar-background text, not page-background text: `pageText`
+          // is near-black in the light theme, which the sidebar's navy
+          // background does not switch away from.
+          color: theme.sidebarItemText,
+          ...valueStyle,
+        }}
+      >
         {children}
       </span>
       <span style={{ fontSize: 10, color: theme.pageTextSubdued }}>

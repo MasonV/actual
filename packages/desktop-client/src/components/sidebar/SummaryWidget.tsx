@@ -81,17 +81,20 @@ function abbreviate(language: string, cents: number) {
 // Explicit rather than inherited from the wrapping bare Button, so the
 // widget's contrast against its own (theme-independent) background can't
 // be accidentally weakened by an unrelated ancestor style change.
+// `sidebarItemText` rather than `pageText`: the sidebar keeps its navy
+// background in every theme, but `pageText` goes near-black in the light
+// theme, which would leave the widget's headline number unreadable.
 const valueStyle = (size: WidthMode) =>
   size === 'full'
     ? {
         fontSize: 30,
         fontWeight: 500 as const,
         letterSpacing: -0.5,
-        color: theme.pageText,
+        color: theme.sidebarItemText,
       }
     : size === 'compact'
-      ? { fontSize: 22, fontWeight: 500 as const, color: theme.pageText }
-      : { fontSize: 12, color: theme.pageText };
+      ? { fontSize: 22, fontWeight: 500 as const, color: theme.sidebarItemText }
+      : { fontSize: 12, color: theme.sidebarItemText };
 
 function NetWorthValue({ size }: { size: WidthMode }) {
   const format = useFormat();
