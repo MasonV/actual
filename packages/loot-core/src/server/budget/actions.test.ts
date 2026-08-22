@@ -7,8 +7,10 @@ import * as sheet from '#server/sheet';
 import {
   copyUntilYearEnd,
   coverOverbudgeted,
+  getSheetBoolean,
   getSheetValue,
   set3MonthAvg,
+  setAllCategoryCarryover,
   setBudget,
   setCategoryCarryover,
   setNMonthAvg,
@@ -228,6 +230,76 @@ describe('coverOverbudgeted', () => {
     const sheetName = 'budget202402';
     expect(await getSheetValue(sheetName, 'to-budget')).toBe(-80);
     expect(await getSheetValue(sheetName, 'leftover-cat3')).toBe(0);
+  });
+});
+
+describe('setAllCategoryCarryover', () => {
+  beforeEach(global.emptyDatabase());
+  afterEach(global.emptyDatabase());
+
+  async function setupDatabase() {
+    await db.insertCategoryGroup({
+      id: 'income-group',
+      name: 'Income',
+      is_income: 1,
+    });
+    await db.insertCategory({
+      id: 'income-cat',
+      name: 'Income',
+      cat_group: 'income-group',
+      is_income: 1,
+    });
+    await db.insertCategoryGroup({
+      id: 'group1',
+      name: 'group1',
+      is_income: 0,
+    });
+    await db.insertCategory({
+      id: 'cat1',
+      name: 'cat1',
+      cat_group: 'group1',
+      is_income: 0,
+    });
+    await db.insertCategory({
+      id: 'cat2',
+      name: 'cat2',
+      cat_group: 'group1',
+      is_income: 0,
+    });
+    await sheet.loadSpreadsheet(db);
+    await budget.createBudget(['2024-01', '2024-02', '2024-03']);
+  }
+
+  it('sets carryover flag to true for all expense categories across months', async () => {
+    await setupDatabase();
+
+    await setAllCategoryCarryover({ startMonth: '2024-01', flag: true });
+    await sheet.waitOnSpreadsheet();
+
+    expect(await getSheetBoolean('budget202401', 'carryover-cat1')).toBe(true);
+    expect(await getSheetBoolean('budget202401', 'carryover-cat2')).toBe(true);
+    expect(await getSheetBoolean('budget202402', 'carryover-cat1')).toBe(true);
+    expect(await getSheetBoolean('budget202402', 'carryover-cat2')).toBe(true);
+    expect(await getSheetBoolean('budget202403', 'carryover-cat1')).toBe(true);
+    expect(await getSheetBoolean('budget202403', 'carryover-cat2')).toBe(true);
+  });
+
+  it('sets carryover flag to false for all expense categories across months', async () => {
+    await setupDatabase();
+
+    await setAllCategoryCarryover({ startMonth: '2024-01', flag: true });
+    await sheet.waitOnSpreadsheet();
+    expect(await getSheetBoolean('budget202401', 'carryover-cat1')).toBe(true);
+
+    await setAllCategoryCarryover({ startMonth: '2024-01', flag: false });
+    await sheet.waitOnSpreadsheet();
+
+    expect(await getSheetBoolean('budget202401', 'carryover-cat1')).toBe(false);
+    expect(await getSheetBoolean('budget202401', 'carryover-cat2')).toBe(false);
+    expect(await getSheetBoolean('budget202402', 'carryover-cat1')).toBe(false);
+    expect(await getSheetBoolean('budget202402', 'carryover-cat2')).toBe(false);
+    expect(await getSheetBoolean('budget202403', 'carryover-cat1')).toBe(false);
+    expect(await getSheetBoolean('budget202403', 'carryover-cat2')).toBe(false);
   });
 });
 

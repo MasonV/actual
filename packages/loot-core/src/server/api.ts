@@ -493,6 +493,20 @@ handlers['api/budget-set-carryover'] = withMutation(async function ({
   });
 });
 
+handlers['api/budget-set-all-carryover'] = withMutation(async function ({
+  month,
+  flag,
+}) {
+  checkFileOpen();
+  if (month) {
+    await validateMonth(month);
+  }
+  return handlers['budget/set-all-carryover']({
+    startMonth: month,
+    flag,
+  });
+});
+
 handlers['api/budget-hold-for-next-month'] = withMutation(async function ({
   month,
   amount,

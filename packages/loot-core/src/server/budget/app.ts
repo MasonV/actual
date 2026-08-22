@@ -44,6 +44,7 @@ export type BudgetHandlers = {
   'budget/transfer-category': typeof actions.transferCategory;
   'budget/copy-until-year-end': typeof actions.copyUntilYearEnd;
   'budget/set-carryover': typeof actions.setCategoryCarryover;
+  'budget/set-all-carryover': typeof actions.setAllCategoryCarryover;
   'budget/reset-income-carryover': typeof actions.resetIncomeCarryover;
   'get-categories': typeof getCategories;
   'get-budget-bounds': typeof getBudgetBounds;
@@ -137,6 +138,10 @@ app.method(
 app.method(
   'budget/set-carryover',
   mutator(undoable(actions.setCategoryCarryover)),
+);
+app.method(
+  'budget/set-all-carryover',
+  mutator(undoable(actions.setAllCategoryCarryover)),
 );
 app.method(
   'budget/reset-income-carryover',

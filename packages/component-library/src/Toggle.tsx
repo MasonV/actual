@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 
 import { css } from '@emotion/css';
@@ -8,7 +8,8 @@ import { View } from './View';
 
 type ToggleProps = {
   id: string;
-  isOn: boolean;
+  isOn?: boolean;
+  status?: 'on' | 'off' | 'mixed';
   isDisabled?: boolean;
   onToggle?: (isOn: boolean) => void;
   className?: string;
@@ -19,52 +20,77 @@ type ToggleProps = {
 export const Toggle = ({
   id,
   isOn,
+  status,
   isDisabled = false,
   onToggle,
   className,
   style,
   'aria-label': ariaLabel,
 }: ToggleProps) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isMixed = status === 'mixed';
+  const effectiveIsOn = status ? status === 'on' : Boolean(isOn);
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.indeterminate = isMixed;
+    }
+  }, [isMixed]);
+
   return (
     <View style={style} className={className}>
       <input
+        ref={inputRef}
         id={id}
         aria-label={ariaLabel}
-        checked={isOn}
+        aria-checked={isMixed ? 'mixed' : effectiveIsOn}
+        checked={effectiveIsOn}
         disabled={isDisabled}
-        onChange={e => onToggle?.(e.target.checked)}
+        onChange={e => {
+          if (isMixed) {
+            onToggle?.(true);
+          } else {
+            onToggle?.(e.target.checked);
+          }
+        }}
         className={css({
-          height: 0,
+          position: 'absolute',
+          opacity: 0,
+          pointerEvents: 'none',
           width: 0,
-          visibility: 'hidden',
+          height: 0,
+          margin: 0,
         })}
         type="checkbox"
       />
       {/* oxlint-disable-next-line eslint-plugin-jsx-a11y(label-has-associated-control) */}
       <label
         data-toggle-container
-        data-on={isOn}
+        data-on={effectiveIsOn}
+        data-mixed={isMixed}
         className={String(
           css({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            cursor: 'pointer',
+            cursor: isDisabled ? 'default' : 'pointer',
             width: '32px',
             height: '16px',
             borderRadius: '100px',
             position: 'relative',
             transition: 'background-color .2s',
-            backgroundColor: isOn
-              ? theme.checkboxToggleBackgroundSelected
-              : theme.checkboxToggleBackground,
+            backgroundColor:
+              effectiveIsOn || isMixed
+                ? theme.checkboxToggleBackgroundSelected
+                : theme.checkboxToggleBackground,
           }),
         )}
         htmlFor={id}
       >
         <span
           data-toggle
-          data-on={isOn}
+          data-on={effectiveIsOn}
+          data-mixed={isMixed}
           className={css(
             {
               content: '" "',
@@ -80,9 +106,13 @@ export const Toggle = ({
                 ? theme.checkboxToggleDisabled
                 : '#fff',
             },
-            isOn && {
+            effectiveIsOn && {
               left: 'calc(100% - 2px)',
               transform: 'translateX(-100%)',
+            },
+            isMixed && {
+              left: '50%',
+              transform: 'translateX(-50%)',
             },
           )}
         />

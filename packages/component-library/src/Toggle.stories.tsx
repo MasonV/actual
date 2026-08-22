@@ -47,6 +47,20 @@ export const On: Story = {
   },
 };
 
+export const Mixed: Story = {
+  args: {
+    id: 'toggle-mixed',
+    status: 'mixed',
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Toggle in the mixed/indeterminate state.',
+      },
+    },
+  },
+};
+
 export const Disabled: Story = {
   args: {
     id: 'toggle-disabled',

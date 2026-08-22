@@ -720,6 +720,28 @@ export async function setCategoryCarryover({
   });
 }
 
+export async function setAllCategoryCarryover({
+  startMonth = monthUtils.currentMonth(),
+  flag,
+}: {
+  startMonth?: string;
+  flag: boolean;
+}): Promise<void> {
+  const table = getBudgetTable();
+  const categories = await db.all<db.DbViewCategory>(
+    'SELECT * FROM v_categories WHERE is_income = 0 AND tombstone = 0',
+  );
+  const months = getAllMonths(startMonth);
+
+  await batchMessages(async () => {
+    for (const category of categories) {
+      for (const month of months) {
+        void setCarryover(table, category.id, dbMonth(month).toString(), flag);
+      }
+    }
+  });
+}
+
 function addNewLine(notes?: string) {
   return !notes ? '' : `${notes}\n`;
 }

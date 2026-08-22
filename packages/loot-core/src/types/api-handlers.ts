@@ -89,6 +89,11 @@ export type ApiHandlers = {
     flag: boolean;
   }) => Promise<void>;
 
+  'api/budget-set-all-carryover': (arg: {
+    month?: string;
+    flag: boolean;
+  }) => Promise<void>;
+
   'api/budget-hold-for-next-month': (arg: {
     month: string;
     amount: number;
